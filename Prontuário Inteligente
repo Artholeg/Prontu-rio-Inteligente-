@@ -1,0 +1,316 @@
+<script>
+  // ==========================================
+  // 1. BASE DE DADOS SIMULADA (MOCK)
+  // ==========================================
+  const baseDeDados = {
+    ciap: [
+      { codigo: "A03", nome: "Febre" },
+      { codigo: "R05", nome: "Tosse" },
+      { codigo: "N01", nome: "Cefaleia (Dor de cabeça)" },
+      { codigo: "D01", nome: "Dor abdominal generalizada/cólica" }
+    ],
+    cid: [
+      { codigo: "J11", nome: "Influenza [gripe]" },
+      { codigo: "I10", nome: "Hipertensão essencial (primária)" },
+      { codigo: "E11", nome: "Diabetes mellitus não insulino-dependente" },
+      { codigo: "J03", nome: "Amigdalite aguda" }
+    ]
+  };
+
+  // Variáveis de controle globais
+  let tipoAtual = 'ciap'; 
+  let itensSelecionados = [];
+
+  // Elementos da interface
+  const inputBusca = document.querySelector('.sw input');
+  const divResultados = document.querySelector('.sres');
+  const divSelecionados = document.querySelector('.slist');
+  const contador = document.querySelector('.pcnt');
+  const botoesTipo = document.querySelectorAll('.tt');
+
+  // ==========================================
+  // 2. LÓGICA DE PESQUISA (CIAP / CID)
+  // ==========================================
+  
+  // Alternar entre CIAP e CID
+  botoesTipo.forEach(botao => {
+    botao.addEventListener('click', (evento) => {
+      botoesTipo.forEach(b => b.classList.remove('ac', 'ad'));
+      if (evento.target.innerText === 'CIAP-2') {
+        tipoAtual = 'ciap';
+        evento.target.classList.add('ac');
+      } else {
+        tipoAtual = 'cid';
+        evento.target.classList.add('ad');
+      }
+      pesquisar(inputBusca.value); 
+    });
+  });
+
+  // Escutar a digitação
+  inputBusca.addEventListener('input', (evento) => {
+    pesquisar(evento.target.value);
+  });
+
+  // Função central de pesquisa
+  function pesquisar(texto) {
+    texto = texto.toLowerCase();
+    const resultadosFiltrados = baseDeDados[tipoAtual].filter(item => 
+      item.nome.toLowerCase().includes(texto) || item.codigo.toLowerCase().includes(texto)
+    );
+
+    if (texto === '' || resultadosFiltrados.length === 0) {
+      divResultados.innerHTML = `
+        <div class="empty">
+          <span class="eico">🔍</span>
+          ${texto === '' ? 'Faça uma busca para ver os códigos' : 'Nenhum resultado encontrado'}
+        </div>`;
+      return;
+    }
+
+    let htmlResultados = '';
+    resultadosFiltrados.forEach(item => {
+      const classeBadge = tipoAtual === 'ciap' ? 'ciap' : 'cid';
+      htmlResultados += `
+        <div class="sri" onclick="adicionarItem('${item.codigo}', '${item.nome}', '${tipoAtual}')">
+          <span class="cbadge ${classeBadge}">${item.codigo}</span>
+          <span class="cname">${item.nome}</span>
+        </div>
+      `;
+    });
+    divResultados.innerHTML = htmlResultados;
+  }
+
+  // Adicionar item à lista
+  window.adicionarItem = function(codigo, nome, tipo) {
+    const jaExiste = itensSelecionados.some(item => item.codigo === codigo);
+    if (!jaExiste) {
+      itensSelecionados.push({ codigo, nome, tipo });
+      atualizarTelaSelecionados();
+      inputBusca.value = '';
+      pesquisar('');
+    } else {
+      alert("Este código já foi adicionado!");
+    }
+  };
+
+  // Remover item da lista
+  window.removerItem = function(codigo) {
+    itensSelecionados = itensSelecionados.filter(item => item.codigo !== codigo);
+    atualizarTelaSelecionados();
+  };
+
+  // Atualizar visual da barra lateral
+  function atualizarTelaSelecionados() {
+    contador.innerText = itensSelecionados.length;
+    if (itensSelecionados.length === 0) {
+      divSelecionados.innerHTML = '<div class="empty">Nenhum código adicionado ainda.</div>';
+      return;
+    }
+    let htmlSelecionados = '';
+    itensSelecionados.forEach(item => {
+      const classeBadge = item.tipo === 'ciap' ? 'ciap' : 'cid';
+      htmlSelecionados += `
+        <div class="sitem">
+          <div class="stop">
+            <span class="sbdg ${classeBadge}">${item.codigo}</span>
+            <span class="sname">${item.nome}</span>
+            <button class="srm" onclick="removerItem('${item.codigo}')">×</button>
+          </div>
+        </div>
+      `;
+    });
+    divSelecionados.innerHTML = htmlSelecionados;
+  }
+
+  // ==========================================
+  // 3. LÓGICA DE ANÁLISE COMPLETA
+  // ==========================================
+  const btnAnalise = document.querySelector('.abtn');
+  
+  btnAnalise.addEventListener('click', () => {
+    btnAnalise.innerHTML = '<span>⏳ Analisando dados do paciente...</span>';
+    btnAnalise.disabled = true;
+
+    setTimeout(() => {
+      const htmlAnalise = `
+        <div class="adv-section" id="resultado-analise">
+          <h3 style="margin-bottom: 12px; font-size: 1rem;">Resultados da Inteligência Clínica</h3>
+          <div class="adv-grid">
+            
+            <div class="adv-card">
+              <div class="adv-head">
+                <span class="adv-head-ico">🎯</span>
+                <div>
+                  <div class="adv-head-title">Avaliação da Conduta</div>
+                  <div class="adv-head-sub">Aderência aos protocolos</div>
+                </div>
+              </div>
+              <div class="adv-body">
+                <div class="score-ring-wrap">
+                  <div class="score-ring">
+                    <svg viewBox="0 0 100 100" width="100%" height="100%">
+                      <circle class="ring-bg" cx="50" cy="50" r="40" stroke="#243a5a"></circle>
+                      <circle class="ring-fill" cx="50" cy="50" r="40" stroke="#34d399" style="stroke-dashoffset: 56;"></circle>
+                    </svg>
+                    <div class="score-val">
+                      <span class="score-num">85</span><span class="score-pct">%</span>
+                    </div>
+                  </div>
+                  <div class="score-label" style="color: var(--green);">Conduta Adequada</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="adv-card">
+              <div class="adv-head">
+                <span class="adv-head-ico">⚠️</span>
+                <div>
+                  <div class="adv-head-title">Interações Medicamentosas</div>
+                  <div class="adv-head-sub">Análise farmacológica</div>
+                </div>
+              </div>
+              <div class="adv-body">
+                <div class="inter-list">
+                  <div class="inter-item">
+                    <div class="inter-head">
+                      <span class="inter-sev sev-grave">Grave</span>
+                      <span class="inter-drugs">AAS + Ibuprofeno</span>
+                    </div>
+                    <div class="inter-body">
+                      <div class="inter-mec">Risco aumentado de sangramento e redução do efeito cardioprotetor.</div>
+                      <span class="inter-rec inter-grave-bg">Evitar associação. Considerar Paracetamol.</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="adv-card">
+              <div class="adv-head">
+                <span class="adv-head-ico">❤️</span>
+                <div>
+                  <div class="adv-head-title">Risco Cardiovascular</div>
+                  <div class="adv-head-sub">Escore de Framingham (10 anos)</div>
+                </div>
+              </div>
+              <div class="adv-body">
+                <div class="cv-gauge-wrap">
+                  <div class="cv-gauge-svg-box">
+                    <svg viewBox="0 0 100 50" width="100%" height="100%">
+                      <path d="M 10 50 A 40 40 0 0 1 90 50" fill="none" stroke="#243a5a" stroke-width="12" stroke-linecap="round"></path>
+                      <path d="M 10 50 A 40 40 0 0 1 70 15" fill="none" stroke="#fbbf24" stroke-width="12" stroke-linecap="round"></path>
+                    </svg>
+                    <div class="cv-gauge-overlay">
+                      <span class="cv-gauge-num">14</span><span class="cv-gauge-unit">%</span>
+                    </div>
+                  </div>
+                  <div class="cv-risk-cat" style="color: var(--amber);">Risco Intermediário</div>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      `;
+
+      const analiseAntiga = document.getElementById('resultado-analise');
+      if (analiseAntiga) analiseAntiga.remove();
+
+      btnAnalise.insertAdjacentHTML('afterend', htmlAnalise);
+      btnAnalise.innerHTML = '<span>Gerar Análise Completa de Risco e Interações</span>';
+      btnAnalise.disabled = false;
+    }, 1500);
+  });
+
+  // ==========================================
+  // 4. LÓGICA DE EXPORTAÇÃO PARA DOCX
+  // ==========================================
+  const btnExportar = document.querySelector('.adv-btn-docx');
+
+  btnExportar.addEventListener('click', async () => {
+    const textoOriginal = btnExportar.innerHTML;
+    btnExportar.innerHTML = '<span>⏳ Gerando arquivo...</span>';
+    btnExportar.disabled = true;
+
+    try {
+      // Coletando dados do HTML
+      const inputsPaciente = document.querySelectorAll('.pf input');
+      const selectSexo = document.querySelector('.pf select');
+      
+      const nomePaciente = inputsPaciente[0].value || "Paciente Não Identificado";
+      const idadePaciente = inputsPaciente[1].value || "Idade não informada";
+      const sexoPaciente = selectSexo.options[selectSexo.selectedIndex].text;
+
+      const textareasSOAP = document.querySelectorAll('.sbody textarea');
+      const textoS = textareasSOAP[0].value || "Sem registro.";
+      const textoO = textareasSOAP[1].value || "Sem registro.";
+      const textoA = textareasSOAP[2].value || "Sem registro.";
+      const textoP = textareasSOAP[3].value || "Sem registro.";
+
+      let codigosTexto = "Nenhum código selecionado.";
+      if (itensSelecionados.length > 0) {
+        codigosTexto = itensSelecionados.map(item => `• [${item.tipo.toUpperCase()}] ${item.codigo} - ${item.nome}`).join('\n');
+      }
+
+      // Preparando o documento Word
+      const { Document, Packer, Paragraph, TextRun, HeadingLevel } = docx;
+
+      const doc = new Document({
+        sections: [{
+          properties: {},
+          children: [
+            new Paragraph({ text: "Prontuário Clínico (SOAP)", heading: HeadingLevel.HEADING_1 }),
+            new Paragraph({ text: "" }),
+            new Paragraph({
+              children: [
+                new TextRun({ text: "Nome: ", bold: true }), new TextRun(nomePaciente),
+              ],
+            }),
+            new Paragraph({
+              children: [
+                new TextRun({ text: "Idade: ", bold: true }), new TextRun(`${idadePaciente} anos | `),
+                new TextRun({ text: "Sexo: ", bold: true }), new TextRun(sexoPaciente),
+              ],
+            }),
+            new Paragraph({ text: "" }),
+            new Paragraph({ text: "S - Subjetivo", heading: HeadingLevel.HEADING_2 }),
+            new Paragraph({ text: textoS }),
+            new Paragraph({ text: "" }),
+            new Paragraph({ text: "O - Objetivo", heading: HeadingLevel.HEADING_2 }),
+            new Paragraph({ text: textoO }),
+            new Paragraph({ text: "" }),
+            new Paragraph({ text: "A - Avaliação", heading: HeadingLevel.HEADING_2 }),
+            new Paragraph({ text: textoA }),
+            new Paragraph({ text: "" }),
+            new Paragraph({ text: "P - Plano", heading: HeadingLevel.HEADING_2 }),
+            new Paragraph({ text: textoP }),
+            new Paragraph({ text: "" }),
+            new Paragraph({ text: "Diagnósticos e Motivos (CIAP-2 / CID-10)", heading: HeadingLevel.HEADING_2 }),
+            new Paragraph({ text: codigosTexto }),
+          ],
+        }],
+      });
+
+      // Baixando o arquivo
+      const blob = await Packer.toBlob(doc);
+      const url = URL.createObjectURL(blob);
+      const linkDownload = document.createElement("a");
+      linkDownload.href = url;
+      linkDownload.download = `Prontuario_${nomePaciente.replace(/\s+/g, '_')}.docx`; 
+      
+      document.body.appendChild(linkDownload);
+      linkDownload.click();
+      
+      document.body.removeChild(linkDownload);
+      URL.revokeObjectURL(url);
+
+    } catch (erro) {
+      console.error("Erro ao gerar documento: ", erro);
+      alert("Houve um erro ao gerar o documento.");
+    } finally {
+      btnExportar.innerHTML = textoOriginal;
+      btnExportar.disabled = false;
+    }
+  });
+</script>
